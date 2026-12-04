@@ -12,6 +12,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# IndexNow 金鑰本來就公開託管在 https://bansik.tw/<key>.txt（public/ 底下），不是機密
+env:
+  INDEXNOW_KEY: acc1bf5d75f75a1f1cebe9c167b88ce9
+  SITE_URL: https://bansik.tw
+
 permissions:
   contents: read
   pages: write
@@ -52,9 +57,20 @@ jobs:
           BANSIK_GSC_TOKEN: ${{ vars.BANSIK_GSC_TOKEN }}
         run: pnpm run build
 
+      # IndexNow 清單要在部署之前算：比對 dist 與線上 sitemap（新網址＋lastmod 有變），部署後就比不出來了
+      - name: 算出要送 IndexNow 的網址
+        run: node scripts/indexnow-submit.mjs --plan indexnow-urls.txt
+
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
       - uses: actions/deploy-pages@v5
         id: deploy
+
+      # 上線後才送 IndexNow（Bing／Yandex／Seznam／Naver；Google 不吃這個協定）。
+      # 等 Pages 生效再送，第一次部署時金鑰檔可能還沒 propagate；失敗不擋（腳本自己 exit 0）。
+      - name: 送 IndexNow
+        run: |
+          sleep 20
+          node scripts/indexnow-submit.mjs --send indexnow-urls.txt
