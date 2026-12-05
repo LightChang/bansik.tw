@@ -41,7 +41,7 @@ const OBS_LABEL = {
  * 動態資訊（各縣市衛生局頁解析出來的門診時間、預約方式、分機）組成一行字。
  * 機構全表與類型／行政區頁共用，在建置期就組好，瀏覽器不必再帶一份 observation。
  */
-export function obsLine(observations, key, tel) {
+export function obsLine(observations, key, tel, withNhi = true) {
   const list = observations.filter((o) => o.entity_key === key);
   const parts = [];
   for (const f of ['clinic_hours', 'booking_method', 'booking_tel']) {
@@ -56,8 +56,53 @@ export function obsLine(observations, key, tel) {
     }
     parts.push(`${OBS_LABEL[f]}：${hit.value}`);
   }
+  // 衛生局頁沒有門診時間的，才補健保署登載的固定時段（兩者都有時以衛生局頁為準，一行只放一種）
+  if (withNhi && !list.some((o) => o.field === 'clinic_hours')) {
+    const h = nhiHours(observations, key);
+    if (h) parts.unshift(`門診：${h}`);
+  }
   return parts.join('　');
 }
+
+const WEEK = ['一', '二', '三', '四', '五', '六', '日'];
+const SESSIONS = ['上午', '下午', '晚上'];
+
+/**
+ * 健保署「特約院所固定服務時段」的 21 碼看診星期轉成一句話。
+ * 1–7 碼週一至週日上午、8–14 下午、15–21 晚上；N＝開診、Y＝休診（data.gov.tw 資料集 39291 欄位說明）。
+ * 相鄰幾天時段一樣的併成一段：「週一至週五上午、下午、晚上；週六上午；週日休診」。
+ * 格式不對回空字串，頁面就不顯示。
+ */
+export function hoursText(code) {
+  if (!/^[NY]{21}$/.test(code || '')) return '';
+  const day = (d) => SESSIONS.filter((_, s) => code[s * 7 + d] === 'N').join('、');
+  if (WEEK.every((_, d) => !day(d))) return '';
+  const groups = [];
+  for (let d = 0; d < 7; d++) {
+    const v = day(d);
+    const last = groups[groups.length - 1];
+    if (last && last.v === v) last.to = d;
+    else groups.push({ from: d, to: d, v });
+  }
+  const span = (g) => g.from === g.to ? `週${WEEK[g.from]}`
+    : g.to - g.from === 1 ? `週${WEEK[g.from]}、週${WEEK[g.to]}` : `週${WEEK[g.from]}至週${WEEK[g.to]}`;
+  return groups.map((g) => `${span(g)}${g.v || '休診'}`).join('；');
+}
+
+/** 這家有健保登載的固定時段就回傳那句話，沒有回空字串 */
+export function nhiHours(observations, key) {
+  const hit = (observations || []).find((o) => o.entity_key === key && o.field === 'nhi_hours');
+  return hit ? hoursText(hit.value) : '';
+}
+
+/** 有沒有晚上或週日的門診（列表頁的摘要用）。沒有資料回 null，不當成「沒有」 */
+export function nhiHasSession(observations, key, test) {
+  const hit = (observations || []).find((o) => o.entity_key === key && o.field === 'nhi_hours');
+  if (!hit || !/^[NY]{21}$/.test(hit.value)) return null;
+  return test(hit.value);
+}
+export const opensEvening = (code) => code.slice(14, 21).includes('N');
+export const opensSunday = (code) => [6, 13, 20].some((i) => code[i] === 'N');
 
 // ── 縣市首頁「這個月齡該做的事」──────────────────────────────
 // 建置期用預設月齡先輸出一次，瀏覽器載入後再依家長選的月齡重畫，兩邊共用這幾個函式。

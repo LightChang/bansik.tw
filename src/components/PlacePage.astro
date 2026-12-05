@@ -8,7 +8,7 @@ import Base from '../layouts/Base.astro';
 import Nav from './Nav.astro';
 import SiteFooter from './SiteFooter.astro';
 import Caveat from './Caveat.astro';
-import { obsLine } from '../lib/view.mjs';
+import { obsLine, nhiHours } from '../lib/view.mjs';
 import { latestQuota } from '../lib/referral.mjs';
 import {
   SERVICE_TYPES, typePages, districtPages, typeUrl, districtUrl, shortCounty,
@@ -34,14 +34,26 @@ const cats = catList(e);
 const words = serviceWords(e);
 const noindex = noindexReason(e);
 const slugs = placeSlugs(c);
-const obs = obsLine(c.observations, e.entity_key, e.tel);
+const obs = obsLine(c.observations, e.entity_key, e.tel, false);
+// 健保署登載的固定門診時段（只有上午／下午／晚上，沒有幾點到幾點）。查不到就整段不出現。
+const hours = nhiHours(c.observations, e.entity_key);
+// 衛生局頁抄下來的門診時間（目前只有嘉義市），有的話首屏用這份，比健保登載多了臨時備註
+const localHours = (c.observations.find((o) => o.entity_key === e.entity_key && o.field === 'clinic_hours') || {}).value || '';
+const firstHours = localHours || hours;
 
 // 標題與 description 用本名（去掉法人別與「(時段)」類註記），H1 以下仍用名錄全名
 const tname = titleNames(c).get(e.entity_key) || e.name;
-const title = `${tname}｜${where} ${words.join('・') || '兒童發展'}`;
+// 有門診時段資料的，title 直接寫「門診時間・電話」：搜機構名的人多半要的就是這兩樣。
+// 醫師姓名名錄沒有，不放。
+const title = firstHours
+  ? `${tname}門診時間・電話｜${where} ${words.join('・') || '兒童發展'}`
+  : `${tname}｜${where} ${words.join('・') || '兒童發展'}`;
 const catText = cats.map((k) => CAT_TEXT[k] || k);
-const description = `${tname}（${where}）：${catText.join('、')}。`
-  + `地址 ${e.address}，電話 ${e.tel}。附${S}評估與早療補助的申請流程。`;
+const description = firstHours
+  ? `${tname}（${where}）門診：${firstHours}。電話 ${e.tel}，地址 ${e.address}。`
+    + `列在主管機關名錄的${catText.join('、')}，附${S}評估與早療補助的申請流程。`
+  : `${tname}（${where}）：${catText.join('、')}。`
+    + `地址 ${e.address}，電話 ${e.tel}。附${S}評估與早療補助的申請流程。`;
 
 const SOURCE_NAME = {
   sfaa: '衛福部社家署發展遲緩兒童早期療育資源名錄',
@@ -50,6 +62,7 @@ const SOURCE_NAME = {
 };
 const sources = (e.sources || '').split(';').filter(Boolean).map((s) => SOURCE_NAME[s] || s);
 if (e.hosp_id) sources.push('健保署特約醫療院所名冊');
+if (hours) sources.push('健保署特約院所固定服務時段');
 
 // 社家署名錄每一筆的原文欄位（服務方式、服務內容、服務區域、辦理單位、更新日期）。
 // 一家可能登記好幾筆（不同類別、日間／時段各一筆），每筆分開列。只有更新日期的筆不另成一段。
@@ -76,8 +89,8 @@ if (e.tier) {
   }
 }
 
-const lead = `${e.name}位於${where}，列在主管機關名錄的類別是${catText.join('、')}。`
-  + `地址是${e.address}，電話 ${e.tel}。`;
+const lead = `${e.name}位於${where}，列在主管機關名錄的類別是${catText.join('、')}。`;
+const hoursNote = localHours ? `${C}衛生局公布` : '院所登載在健保署的固定時段，只分上午、下午、晚上';
 
 // 這一家符合的服務類型頁（有出頁的才連）
 const myTypes = typePages(c).filter(({ type }) => type.match(e));
@@ -124,6 +137,11 @@ const ld = place(e, { type: schemaType(e), county: C });
     </p>
     <h1>{e.name}</h1>
     <p class="lead">{lead}</p>
+    <ul>
+      {firstHours && <li>門診：{firstHours}<span class="meta">（{hoursNote}；臨時休診以院所公告為準）</span></li>}
+      <li>地址：{e.address}</li>
+      <li>電話：<span class="num"><Tel tel={e.tel} /></span></li>
+    </ul>
 
     <section class="section">
       <h2>{e.name}的基本資料</h2>
@@ -139,6 +157,7 @@ const ld = place(e, { type: schemaType(e), county: C });
               <td>{e.address} <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${e.name} ${e.address}`)}`} target="_blank" rel="nofollow noopener" data-goal="contact_click" data-method="map">在 Google 地圖開啟</a>{e.geo_level === 'district' && <span class="meta">（地圖座標只到行政區）</span>}</td>
             </tr>
             <tr><th>電話</th><td class="num"><Tel tel={e.tel} /></td></tr>
+            {hours && <tr><th>健保登載門診時段</th><td>{hours}</td></tr>}
             {obs && <tr><th>門診與預約</th><td>{obs}</td></tr>}
             {e.url && <tr><th>網址</th><td><a href={e.url} target="_blank" rel="noopener">{e.url}</a></td></tr>}
             {e.tier && (

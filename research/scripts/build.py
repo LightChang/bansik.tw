@@ -619,6 +619,34 @@ def build_observations(entities=None):
                     obs.append({'entity_key': key, 'observed_at': mtime(f),
                                 'source': 'cy_health', 'field': field,
                                 'value': val, 'note': name})
+
+    # 健保署 特約院所固定服務時段（D21006）：院所自己登載在健保署的固定看診時段。
+    # 「看診星期」21 碼：1–7 週一至週日上午、8–14 下午、15–21 晚上，N＝開診、Y＝休診
+    # （data.gov.tw 資料集 39291 的欄位說明）。值原樣存 21 碼，怎麼顯示交給網站（src/lib/view.mjs）。
+    # 「看診備註」多是單日的臨時開診／休診，會過期，不收。
+    # entity 沒有醫事機構代碼的，回健保名冊找「名稱相同而且門牌相同」的唯一一筆才用，
+    # 兩個條件都要對上，同名不同址的分院不會被套錯時段。
+    f = W('nhi_clinic_hours.json')
+    if os.path.exists(f) and entities:
+        hours = {r['醫事機構代碼']: r for r in json.load(open(f))
+                 if r.get('開業狀況') == '0' and re.fullmatch(r'[NY]{21}', r.get('看診星期') or '')}
+        by_name_addr = collections.defaultdict(list)
+        for r in json.load(open(W('nhi_roster.json'))):
+            if not r['CONT_E_DATE']:
+                by_name_addr[(core(r['HOSP_NAME']), addr_core(r['HOSP_ADDR']))].append(r['HOSP_ID'])
+        for e in entities:
+            hid = e.get('hosp_id')
+            if not hid:
+                cand = by_name_addr.get((core(e['name']), addr_core(e.get('address') or '')), [])
+                hid = cand[0] if len(cand) == 1 else None
+            h = hours.get(hid) if hid else None
+            if h:
+                upd = h.get('資料集更新時間') or ''
+                at = (f'{upd[:4]}-{upd[4:6]}-{upd[6:8]}T{upd[8:10]}:{upd[10:12]}:{upd[12:14]}'
+                      if len(upd) == 14 else mtime(f))
+                obs.append({'entity_key': e['entity_key'], 'observed_at': at,
+                            'source': 'nhi_hours', 'field': 'nhi_hours',
+                            'value': h['看診星期'], 'note': h['醫事機構名稱']})
     return obs
 
 

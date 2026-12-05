@@ -10,7 +10,7 @@ import Base from '../layouts/Base.astro';
 import Nav from './Nav.astro';
 import SiteFooter from './SiteFooter.astro';
 import Caveat from './Caveat.astro';
-import { obsLine, screenings } from '../lib/view.mjs';
+import { obsLine, screenings, nhiHasSession, opensEvening, opensSunday } from '../lib/view.mjs';
 import { shared } from '../lib/data.mjs';
 import {
   typePages, districtPages, typeDistrictPages, shortCounty,
@@ -63,17 +63,35 @@ const screenSpan = screens.length
   ? `從 ${Number(screens[0].month_min)} 個月大到${screens[screens.length - 1].age_label.split('至').pop()}`
   : '';
 
-const title = screeningAnswer
+// 縣市層級的類型頁：搜「小兒科」這類短字的人，在結果頁就想知道「這縣市有幾家、在哪幾區、晚上或週日有沒有開」。
+// 區別家數從名單算；晚上／週日家數只數有健保登載時段的院所，沒有時段資料的不算進任何一邊。
+const countyType = !!(type && !district && !screeningAnswer);
+const topShort = byDistrict.slice(0, 2).map(([d, k]) => `${d} ${k}`).join('、');
+const withHours = list.filter((e) => nhiHasSession(c.observations, e.entity_key, () => true));
+const evening = list.filter((e) => nhiHasSession(c.observations, e.entity_key, opensEvening)).length;
+const sunday = list.filter((e) => nhiHasSession(c.observations, e.entity_key, opensSunday)).length;
+const hoursBits = withHours.length
+  ? `有登載門診時段的 ${withHours.length} 家裡，晚上有看診的 ${evening} 家、週日有開的 ${sunday} 家。`
+  : '';
+const pediatricsTitle = countyType && type.slug === 'pediatrics'
+  ? `${S}可做兒童發展篩檢的小兒科 ${n} 家｜${topShort ? `${topShort}・` : ''}${withHours.length ? '門診時段與電話' : '地址與電話'}`
+  : '';
+
+const title = pediatricsTitle || (screeningAnswer
   ? `${S}可做兒童發展篩檢的院所有哪些｜${n} 家診所與醫院名單`
   : type
   ? type.title(district ? `${S}${district}` : S, n)
-  : `${S}${district}兒童發展與早療機構｜${n} 家名單`;
+  : `${S}${district}兒童發展與早療機構｜${n} 家名單`);
 const h1 = type ? type.h1(where) : `${where}兒童發展相關機構`;
 const names = list.slice(0, 3).map((e) => e.name).join('、');
 const description = screeningAnswer
   ? `${C}可做兒童發展篩檢的院所共 ${n} 家（${names}等），列出地址與電話。`
     + (screens.length ? `兒童健康手冊排了 ${screens.length} 次篩檢，${screenSpan}；` : '')
     + '各院所門診時段不同，出發前先打電話確認。'
+  : countyType
+  ? `${C}${type.label}相關單位 ${n} 家，`
+    + (byDistrict.length > 1 ? `分在 ${byDistrict.length} 區（${byDistrict.slice(0, 3).map(([d, k]) => `${d} ${k} 家`).join('、')}）。` : `${names}。`)
+    + hoursBits + '列出地址、電話' + (withHours.length ? '與門診時段' : '') + '，依主管機關公開名錄整理。'
   : type
   ? `${where}${type.label}相關單位 ${n} 家（${names}等）的地址與電話，依主管機關公開名錄整理。`
   : `${where} ${n} 家兒童發展相關機構（${names}等）：篩檢、評估、療育各類的地址與電話。`;
@@ -88,7 +106,7 @@ const lead = screeningAnswer
   ? (district
       ? `${where}有 ${n} 家${type.label}相關單位列在主管機關名錄裡。`
       : `${C}有 ${n} 家${type.label}相關單位列在主管機關名錄裡，分布在 ${byDistrict.length} 個行政區`
-        + (top ? `，最多的是${top}。` : '。'))
+        + (top ? `，最多的是${top}。` : '。') + hoursBits)
   : `${where}有 ${n} 家兒童發展相關機構列在主管機關名錄裡：`
     + catCounts.slice(0, 4).map(([k, v]) => `${k} ${v} 家`).join('、') + '。';
 
