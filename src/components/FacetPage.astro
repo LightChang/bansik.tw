@@ -54,10 +54,10 @@ const typeCounts = allTypes
 const catCounts = [...list.reduce((m, e) => m.set(e.plain_cat, (m.get(e.plain_cat) || 0) + 1), new Map())
   .entries()].sort((a, b) => b[1] - a[1]);
 
-// 試點（交接 serp-screening-clinics-taipei，2026-11-14）：只有台北的篩檢院所頁，
-// title、description、開頭直接回答「台北可做兒童發展篩檢的院所有哪些」。
-// 篩檢次數與月齡從 shared.json 的時程算，不手寫；有效再套到其他縣市。
-const screeningAnswer = code === 'taipei' && type?.slug === 'screening' && !district;
+// 篩檢院所頁的 title、description、開頭直接回答「OO可做兒童發展篩檢的院所有哪些」。
+// 篩檢次數與月齡從 shared.json 的時程算，不手寫。
+// 2026-11-14 台北試點（交接 serp-screening-clinics-taipei），2026-12-06 推廣到全部縣市。
+const screeningAnswer = type?.slug === 'screening' && !district;
 const screens = screeningAnswer ? screenings(shared().timeline) : [];
 const screenSpan = screens.length
   ? `從 ${Number(screens[0].month_min)} 個月大到${screens[screens.length - 1].age_label.split('至').pop()}`
@@ -70,8 +70,13 @@ const topShort = byDistrict.slice(0, 2).map(([d, k]) => `${d} ${k}`).join('、')
 const withHours = list.filter((e) => nhiHasSession(c.observations, e.entity_key, () => true));
 const evening = list.filter((e) => nhiHasSession(c.observations, e.entity_key, opensEvening)).length;
 const sunday = list.filter((e) => nhiHasSession(c.observations, e.entity_key, opensSunday)).length;
+// 0 家不寫成「0 家」，改說沒有
 const hoursBits = withHours.length
-  ? `有登載門診時段的 ${withHours.length} 家裡，晚上有看診的 ${evening} 家、週日有開的 ${sunday} 家。`
+  ? `有登載門診時段的 ${withHours.length} 家裡，`
+    + (!evening && !sunday ? '晚上和週日都沒有看診。'
+      : !evening ? `晚上都沒有看診，週日有開的 ${sunday} 家。`
+      : !sunday ? `晚上有看診的 ${evening} 家，週日都沒開。`
+      : `晚上有看診的 ${evening} 家、週日有開的 ${sunday} 家。`)
   : '';
 const pediatricsTitle = countyType && type.slug === 'pediatrics'
   ? `${S}可做兒童發展篩檢的小兒科 ${n} 家｜${topShort ? `${topShort}・` : ''}${withHours.length ? '門診時段與電話' : '地址與電話'}`
@@ -97,10 +102,17 @@ const description = screeningAnswer
   : `${where} ${n} 家兒童發展相關機構（${names}等）：篩檢、評估、療育各類的地址與電話。`;
 
 const top = byDistrict.slice(0, 3).map(([d, k]) => `${d}（${k} 家）`).join('、');
+// 篩檢頁的「最多的是」只列 2 家以上的區：離島縣市每區一兩家，列「（1 家）」讀起來像湊數
+const screenTop = byDistrict.filter(([, k]) => k >= 2).slice(0, 3).map(([d, k]) => `${d}（${k} 家）`).join('、');
+const screenWhere = byDistrict.length > 1 && byDistrict.every(([, k]) => k === 1)
+  ? `，${byDistrict.map(([d]) => d).join('、')}各一家`
+  : byDistrict.length === 1
+  ? `，都在${byDistrict[0][0]}`
+  : `，分布在 ${byDistrict.length} 個行政區` + (screenTop ? `，最多的是${screenTop}` : '');
 const lead = screeningAnswer
-  ? `${C}可做兒童發展篩檢的院所共 ${n} 家，分布在 ${byDistrict.length} 個行政區`
-    + (top ? `，最多的是${top}` : '') + '，名單在下方表格。'
+  ? `${C}可做兒童發展篩檢的院所共 ${n} 家${screenWhere}，名單在下方表格。`
     + (screens.length ? `兒童健康手冊排了 ${screens.length} 次篩檢，${screenSpan}，帶手冊去就能做。` : '')
+    + hoursBits
     + '各院所門診時段不同，出發前先打電話確認。'
   : type
   ? (district

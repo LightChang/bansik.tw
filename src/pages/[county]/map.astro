@@ -81,7 +81,8 @@ const townUnit = /市$/.test(c.county) && towns.every((t) => /區$/.test(t)) ? '
 const top = withPlaces.slice(0, 3).map((n) => `${n}（${cnt(n)} 家）`).join('、');
 const addressLevel = c.entities.filter((e) => e.geo_level === 'address').length;
 
-// 彰化試點：導言從「有哪些區」改答「哪幾區有評估／治療機構」——這是 SERP 摘要答不完、要點進來才看到的部分
+// 導言與 description 直接答「哪幾區有評估／治療機構」——這是 SERP 摘要答不完、要點進來才看到的部分。
+// 2026-11 彰化試點，2026-12-06 推廣到全部縣市。
 const evalType = typeBySlug('evaluation');
 const therapyTypes = ['speech-therapy', 'occupational-therapy', 'physical-therapy', 'psychotherapy', 'rehabilitation'].map(typeBySlug);
 const hasEval = (n) => c.entities.some((e) => e.district === n && evalType.match(e));
@@ -89,17 +90,52 @@ const hasTherapy = (n) => c.entities.some((e) => e.district === n && therapyType
 const evalDistricts = towns.filter(hasEval);
 const therapyDistricts = towns.filter(hasTherapy);
 const neitherDistricts = towns.filter((n) => !hasEval(n) && !hasTherapy(n));
+
+// 句子拆成片段：{ t } 是文字、{ n } 是數字（導言裡包 .num）。同一組片段給導言與 description 共用，
+// 只差治療類的分隔號與「兩者都沒有」要不要列區名。
+// 資料不足的縣市不寫「0 區有…」：治療類一家都沒有就照實說名錄裡沒有；三區以內直接點名；全部都有就說每一區都有。
+const THERAPY_LEAD = '語言、職能、物理、心理治療或復健早療機構';
+const THERAPY_DESC = '語言／職能／物理／心理治療或復健早療機構';
+const LIST_NEITHER_MAX = 20;
+function answerParts(forLead) {
+  const therapy = forLead ? THERAPY_LEAD : THERAPY_DESC;
+  const E = evalDistricts;
+  const T = therapyDistricts;
+  const named = (list) => list.length > 0 && list.length < N && list.length <= 3;
+  const out = [];
+  if (E.length > 0 && T.length > 0 && named(E) && E.join() === T.join()) {
+    // 評估與治療落在同一兩三區：合成一句，免得同一串區名念兩次
+    out.push({ t: `兒童發展評估機構與${therapy}都只在${E.join('、')}` });
+  } else {
+    if (E.length === 0) out.push({ t: '目前收錄的名錄裡沒有兒童發展評估機構' });
+    else if (E.length === N) out.push({ t: '每一區都有兒童發展評估機構' });
+    else if (named(E)) out.push({ t: `只有${E.join('、')}有兒童發展評估機構` });
+    else out.push({ n: E.length }, { t: ' 區有兒童發展評估機構' });
+    // 兩邊都是「N 區有」才用頓號（彰化試點原句）；有一邊點名區名，改用逗號，免得區名跟分句黏在一起
+    const bothCounts = E.length > 0 && E.length < N && !named(E) && T.length > 0 && T.length < N && !named(T);
+    if (T.length === 0) out.push({ t: `；${therapy}，目前收錄的名錄裡還沒有登記在${c.county}的` });
+    else if (T.length === N) out.push({ t: E.length === N ? `，也都有${therapy}` : `，每一區都有${therapy}` });
+    else if (named(T)) out.push({ t: `，${therapy}在${T.join('、')}` });
+    else out.push({ t: bothCounts ? '、' : '，' }, { n: T.length }, { t: ` 區有${therapy}` });
+  }
+  // 治療類一家都沒有時，「兩者都沒有」等於重講評估那句，不寫
+  const k = neitherDistricts.length;
+  if (k > 0 && T.length > 0) {
+    if (k === 1) out.push({ t: `，${neitherDistricts[0]}目前兩者都沒有` });
+    else if (forLead && k <= LIST_NEITHER_MAX) out.push({ t: `，${neitherDistricts.join('、')}等 ` }, { n: k }, { t: ' 區目前兩者都沒有' });
+    else out.push({ t: forLead ? '，其餘 ' : '，' }, { n: k }, { t: ' 區目前兩者都沒有' });
+  }
+  return out;
+}
+const leadParts = answerParts(true);
+const descAnswer = answerParts(false).map((p) => (p.n !== undefined ? String(p.n) : p.t)).join('');
 ---
 
 <Base
   title={N ? `${S}有哪些區（共${N}區）｜各區兒童發展與早療機構家數` : `${S}各區兒童發展與早療機構家數｜哪一區有幾家`}
-  description={code === 'changhua'
-    ? `${c.county}共 ${N} 個${townUnit}，${evalDistricts.length} 區有兒童發展評估機構、`
-      + `${therapyDistricts.length} 區有語言／職能／物理／心理治療或復健早療機構`
-      + (neitherDistricts.length > 0 ? `，${neitherDistricts.length} 區目前兩者都沒有` : '')
-      + `。各區詳細名單與家數看這頁。`
-    : (N ? `${c.county}共 ${N} 個${townUnit}：${towns.slice(0, 6).join('、')}${N > 6 ? '等' : ''}。` : '')
-      + `兒童發展相關機構分布在 ${withPlaces.length} 個行政區、共 ${c.counts.entities} 家，`
+  description={N
+    ? `${c.county}共 ${N} 個${townUnit}，${descAnswer}。各區詳細名單與家數看這頁。`
+    : `兒童發展相關機構分布在 ${withPlaces.length} 個行政區、共 ${c.counts.entities} 家，`
       + `最多的是${top}。每一區可再看篩檢、評估、治療各類的名單。`}
 >
   <Nav current={code} />
@@ -107,15 +143,11 @@ const neitherDistricts = towns.filter((n) => !hasEval(n) && !hasTherapy(n));
     <p class="crumb"><a href={`/${code}/`}>← 回到「現在該做什麼」</a></p>
     <h1>{N ? `${c.county}有哪些區：共 ${N} 個${townUnit}與各區兒童發展機構家數` : `${c.county}各區有幾家兒童發展機構`}</h1>
     <p class="lead">
-      {N > 0 && code === 'changhua' && (
+      {N > 0 && (
         <>
-          {c.county}共有 <span class="num">{N}</span> 個{townUnit}，
-          <span class="num">{evalDistricts.length}</span> 區有兒童發展評估機構、
-          <span class="num">{therapyDistricts.length}</span> 區有語言、職能、物理、心理治療或復健早療機構
-          {neitherDistricts.length > 0 && <>，{neitherDistricts.join('、')}等 <span class="num">{neitherDistricts.length}</span> 區目前兩者都沒有</>}。
+          {c.county}共有 <span class="num">{N}</span> 個{townUnit}，{leadParts.map((p) => (p.n !== undefined ? <span class="num">{p.n}</span> : p.t))}。
         </>
       )}
-      {N > 0 && code !== 'changhua' && <>{c.county}共有 <span class="num">{N}</span> 個{townUnit}。</>}
       {c.county}的 <span class="num">{c.counts.entities}</span> 家兒童發展相關機構分布在
       <span class="num">{withPlaces.length}</span> 個行政區，最多的是{top}。
     </p>
