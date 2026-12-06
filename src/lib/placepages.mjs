@@ -162,6 +162,30 @@ export function noindexReason(e) {
 }
 
 /**
+ * 2026-12-07 用戶當面決定（bansik.tw 與另一站同步）：11/01、11/15 兩次「收斂」只是為了 Google
+ * 核心更新降低薄頁比例，不是頁面本身不該被找到；結果連 Bing／Yahoo／ChatGPT 的收錄一起砍掉，
+ * 而這段期間非 Google 的搜尋進站反而是大宗。所以收斂出來的 noindex 改成只對 Google（meta googlebot），
+ * 其他引擎照常收錄；對 Google 完全等效，2026-12 試點／對照的判讀不受影響。
+ * 下面這幾個理由屬於收斂；其餘理由（沒門牌、沒電話、只在篩檢名單上的一般診所、學校療育時段）
+ * 是頁面本身沒有可回答的內容，對所有引擎都 noindex（meta robots）。
+ */
+export const GOOGLE_ONLY_REASONS = new Set([
+  '篩檢診所或小兒科（只收錄療育類機構）',
+  '非療育類機構（只收錄療育類機構）',
+  '沒有社家署登記的服務內容（只有名稱、類型、地址、電話）',
+]);
+
+/**
+ * 頁面的收錄範圍：null＝全部引擎收錄；'googlebot'＝只對 Google noindex；'all'＝所有引擎 noindex。
+ * 主 sitemap（給 Google）兩種都排除；sitemap-bing.xml（scripts/sitemap-bing.mjs）只排除 'all'。
+ */
+export function noindexScope(e) {
+  const r = noindexReason(e);
+  if (!r) return null;
+  return GOOGLE_ONLY_REASONS.has(r) ? 'googlebot' : 'all';
+}
+
+/**
  * 標題上的服務關鍵字，照家長的搜尋寫法：「語言治療・早療」「兒童發展評估」。
  * 只用名錄類別與名稱裡已經寫出來的東西，不替機構加它沒登記的服務。
  */

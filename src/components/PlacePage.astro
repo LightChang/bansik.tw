@@ -15,7 +15,7 @@ import {
   SERVICE_TYPES, typePages, districtPages, typeUrl, districtUrl, shortCounty,
 } from '../lib/facets.mjs';
 import {
-  CAT_TEXT, catList, placeSlugs, placeUrl, noindexReason, serviceWords, schemaType, titleNames, sfaaRecords,
+  CAT_TEXT, catList, placeSlugs, placeUrl, noindexScope, serviceWords, schemaType, titleNames, sfaaRecords,
   isTherapyPlace, isEvalPlace, isReindexPilot,
 } from '../lib/placepages.mjs';
 import { place } from '../lib/jsonld.mjs';
@@ -33,7 +33,7 @@ const S = shortCounty(C);
 const where = `${C}${e.district || ''}`;
 const cats = catList(e);
 const words = serviceWords(e);
-const noindex = noindexReason(e);
+const noindexFor = noindexScope(e);
 const slugs = placeSlugs(c);
 const obs = obsLine(c.observations, e.entity_key, e.tel, false);
 // 健保署登載的固定門診時段（只有上午／下午／晚上，沒有幾點到幾點）。查不到就整段不出現。
@@ -128,7 +128,7 @@ const quota = latestQuota(c.observations, e.entity_key);
 const ld = place(e, { type: schemaType(e), county: C });
 ---
 
-<Base title={title} description={description} trail={[{ name: e.name }]} noindex={!!noindex} jsonld={[ld]}>
+<Base title={title} description={description} trail={[{ name: e.name }]} noindex={noindexFor === 'googlebot' ? 'googlebot' : noindexFor === 'all'} jsonld={[ld]}>
   <Nav current={code} />
   <main class="shell">
     <p class="crumb">

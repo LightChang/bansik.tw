@@ -1,7 +1,7 @@
 // 機構頁 <title>／description 用的本名：去掉法人別與「(時段)」類註記，其他括號保留。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { coreName, titleNames, noindexReason } from '../src/lib/placepages.mjs';
+import { coreName, titleNames, noindexReason, noindexScope } from '../src/lib/placepages.mjs';
 
 test('去掉開頭法人別與結尾註記（半形、全形括號）', () => {
   assert.equal(coreName('社團法人全腦科學教育協會(時段)'), '全腦科學教育協會');
@@ -75,4 +75,19 @@ test('noindex：2026-11-15 療育類機構要有社家署服務內容，或是�
   for (const cat of ['聯合評估中心', '評估醫院', '其他經許可辦理評估之醫院']) {
     assert.equal(noindexReason({ ...base, name: '某某醫院', cats: cat }), null);
   }
+});
+
+test('noindex 範圍：2026-12-07 收斂類只對 Google，資料不足類對所有引擎', () => {
+  const base = { district: '某區', tel: '04-12345678', address: '某市某路1號' };
+  // 收斂（11/01 方案 A、11/15 社家署內容門檻）→ 只對 googlebot
+  assert.equal(noindexScope({ ...base, name: '某小兒科診所', cats: '兒童發展篩檢院所' }), 'googlebot');
+  assert.equal(noindexScope({ ...base, name: '某縣兒童發展通報轉介中心', cats: '通報轉介中心' }), 'googlebot');
+  assert.equal(noindexScope({ ...base, name: '某語言治療所', cats: '療育-醫療單位' }), 'googlebot');
+  // 頁面本身沒有可回答的內容 → 所有引擎
+  assert.equal(noindexScope({ ...base, district: '', name: '某治療所', cats: '療育-醫療單位', address: '無' }), 'all');
+  assert.equal(noindexScope({ ...base, tel: '', name: '某語言治療所', cats: '療育-醫療單位' }), 'all');
+  assert.equal(noindexScope({ ...base, name: '某婦產科診所', cats: '兒童發展篩檢院所' }), 'all');
+  assert.equal(noindexScope({ ...base, name: '某國小(時段)', cats: '療育-教育單位' }), 'all');
+  // 收錄
+  assert.equal(noindexScope({ ...base, name: '某某醫院', cats: '聯合評估中心' }), null);
 });

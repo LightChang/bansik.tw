@@ -12,8 +12,9 @@ interface Props {
   canonical?: string | false;
   /** 內頁底下再往下一層的麵包屑（/taichung/places/speech-therapy/），path 省略＝目前這一頁 */
   trail?: { name: string; path?: string }[];
-  /** 資料太少、不值得被搜尋引擎收錄的頁（單一機構頁的一部分）。同時要從 sitemap 排除，見 astro.config.mjs */
-  noindex?: boolean;
+  /** true＝所有引擎都不收錄（meta robots，資料太少的頁）；'googlebot'＝只對 Google 不收錄（meta googlebot，
+   *  2026-12-07 起收斂類的頁，見 placepages.mjs 的 GOOGLE_ONLY_REASONS）。兩種都從主 sitemap 排除，見 astro.config.mjs */
+  noindex?: boolean | 'googlebot';
   /** 這一頁自己的結構化資料節點（由 src/lib/jsonld.mjs 組），接在 WebPage／麵包屑後面輸出 */
   jsonld?: unknown[];
   /** 全國頁（/age/、/subsidy/…）不在縣市底下，麵包屑由頁面自己給：全國 › 這些。path 省略＝目前這一頁 */
@@ -91,7 +92,9 @@ const jsonld = [
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
     {url && <link rel="canonical" href={url} />}
-    {noindex && <meta name="robots" content="noindex,follow" />}
+    {noindex === 'googlebot'
+      ? <meta name="googlebot" content="noindex,follow" />
+      : noindex && <meta name="robots" content="noindex,follow" />}
 
     {/* SVG 給桌機瀏覽器，ico 給舊瀏覽器與那些直接去要 /favicon.ico 的工具，
         apple-touch-icon 給 iOS 加到主畫面 */}

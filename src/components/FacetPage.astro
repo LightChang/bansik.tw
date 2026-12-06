@@ -137,7 +137,8 @@ const subLine = type && THERAPY_SLUGS.includes(type.slug) && sub
 // 2026-11-15 用戶拍板（Google 2026 年 11 月核心更新期間，降低彙整型薄頁的比例）：
 // 「行政區 × 服務類型」名單頁一律 noindex（sitemap 也排除，見 astro.config.mjs），頁面留著給站內導覽。
 // 縣市層級的類型頁與單一行政區頁照常收錄。
-const typeDistrictNoindex = !!(district && type);
+// 2026-12-07 用戶決定：收斂只對 Google（meta googlebot），Bing／Yahoo／ChatGPT 照常收錄，見 placepages.mjs GOOGLE_ONLY_REASONS。
+const typeDistrictNoindex = district && type ? 'googlebot' : false;
 
 const trail = district && type
   ? [{ name: district, path: districtUrl(code, district) }, { name: type.label }]
