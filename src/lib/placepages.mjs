@@ -4,8 +4,17 @@
 // 縣市的全部機構頁一頁列上百家，名稱只是表格裡的一格，搜尋結果很難指到它。
 // 所以名錄裡的每一家都給一個自己的網址，網址直接用機構名稱，跟行政區頁用區名同一個風格。
 //
-// 這個檔不讀檔，astro.config.mjs（sitemap 過濾）與頁面都會 import。
+// 這個檔不直接讀檔（試點名單用 JSON import），astro.config.mjs（sitemap 過濾）與頁面都會 import。
 import { SERVICE_TYPES } from './facets.mjs';
+import reindexPilot from '../../data/reindex-pilot-2026-12.json' with { type: 'json' };
+
+/**
+ * 2026-12 重新開放收錄的試點機構頁（2026-12-06 用戶決定「補內容後分批開放」）。
+ * 名單與挑選依據在 data/reindex-pilot-2026-12.json；對照組同檔，維持 noindex 不動。
+ * 試點頁另外多出 PilotExtra.astro 的幾段內容。
+ */
+const PILOT_KEYS = new Set(reindexPilot.pilot.map((p) => p.entity_key));
+export const isReindexPilot = (e) => PILOT_KEYS.has(e.entity_key);
 
 /** 名錄類別的白話說明。只描述「這張名單是什麼」，不評價機構本身。 */
 export const CAT_TEXT = {
@@ -134,6 +143,8 @@ export function noindexReason(e) {
     return '只列在篩檢名單上的一般診所';
   }
   if (cats.every((k) => k === '療育-教育單位')) return '學校或幼兒園的療育時段';
+  // 2026-12 試點：補了獨有內容（PilotExtra.astro）的篩檢診所／小兒科頁重新收錄，見 isReindexPilot
+  if (isReindexPilot(e)) return null;
   // 2026-11-01 用戶拍板（方案 A）：只收錄療育類機構頁，篩檢診所／小兒科與其他單位一律 noindex。
   if (!isTherapyPlace(e)) {
     return cats.some((k) => SCREEN_CATS.test(k)) || /診所|醫院|兒科|婦產|婦幼/.test(e.name)

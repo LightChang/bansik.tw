@@ -1,0 +1,161 @@
+---
+// 2026-12 重新收錄試點（data/reindex-pilot-2026-12.json）的機構頁才會出現的幾段。
+// 都是從站內已有的資料算出來的，原始名錄那一列沒有：
+//   - 健保署固定時段拆成星期 × 上午／下午／晚上的表
+//   - 同一區可做同一件事的院所，晚上、週日有沒有開，可以直接比
+//   - 這裡能做的公費兒童發展篩檢是哪幾個月齡（國健署兒童健康手冊時程）
+//   - 篩檢結果要再評估時，同區或同縣市的評估機構在哪
+// 不寫評價、不推薦哪一家；時段以健保署登載為準。
+import { typeBySlug, typeUrl, typePages, shortCounty } from '../lib/facets.mjs';
+import { placeSlugs, placeUrl, catList } from '../lib/placepages.mjs';
+import { hoursText, nhiHasSession, opensEvening, opensSunday, screenings } from '../lib/view.mjs';
+import { shared } from '../lib/data.mjs';
+
+interface Props { code: string; c: any; e: any; tname: string }
+const { code, c, e, tname } = Astro.props;
+
+const C = c.county;
+const S = shortCounty(C);
+const D = e.district || '';
+const slugs = placeSlugs(c);
+const href = (x) => placeUrl(code, slugs.get(x.entity_key));
+const cats = catList(e);
+const hasTypePage = (slug) => typePages(c).some(({ type }) => type.slug === slug);
+
+// ── 看診時段表 ──
+const WEEK = ['一', '二', '三', '四', '五', '六', '日'];
+const SESSIONS = ['上午', '下午', '晚上'];
+const nhiCode = (x) => {
+  const hit = c.observations.find((o) => o.entity_key === x.entity_key && o.field === 'nhi_hours');
+  return hit && /^[NY]{21}$/.test(hit.value) ? hit.value : '';
+};
+const myCode = nhiCode(e);
+const grid = myCode && hoursText(myCode)
+  ? WEEK.map((w, d) => ({ day: `週${w}`, s: SESSIONS.map((_, k) => myCode[k * 7 + d] === 'N') }))
+  : null;
+const openCount = grid ? grid.reduce((n, r) => n + r.s.filter(Boolean).length, 0) : 0;
+const eveDays = grid ? grid.filter((r) => r.s[2]).map((r) => r.day) : [];
+const sunOpen = grid ? grid[6].s.some(Boolean) : false;
+
+// ── 同區可以比較的院所 ──
+const groupType = ['screening', 'pediatrics'].map(typeBySlug).find((t) => t.match(e));
+const peers = groupType && D
+  ? c.entities.filter((x) => x.entity_key !== e.entity_key && x.district === D && groupType.match(x))
+    .sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'))
+  : [];
+const all = [e, ...peers];
+const withH = all.filter((x) => nhiCode(x));
+const eve = withH.filter((x) => nhiHasSession(c.observations, x.entity_key, opensEvening));
+const sun = withH.filter((x) => nhiHasSession(c.observations, x.entity_key, opensSunday));
+const yn = (x, test) => {
+  const v = nhiHasSession(c.observations, x.entity_key, test);
+  return v === null ? '沒有登載' : v ? '有' : '沒有';
+};
+const groupWhat = groupType && groupType.slug === 'screening' ? '可做兒童發展篩檢的院所' : '小兒科';
+let peerSummary = '';
+if (groupType && D) {
+  if (peers.length === 0) {
+    peerSummary = `${D}${groupWhat}，名單上只有${tname}這一家。`;
+  } else {
+    peerSummary = `${D}${groupWhat}連${tname}共 ${all.length} 家。`;
+    if (withH.length > 1) {
+      const parts = [];
+      parts.push(eve.length ? `晚上有看診的 ${eve.length} 家` : '晚上都沒有看診');
+      parts.push(sun.length ? `週日有開的 ${sun.length} 家` : '週日都沒開');
+      peerSummary += `有健保登載時段的 ${withH.length} 家裡，${parts.join('、')}。`;
+    }
+  }
+}
+const PEER_MAX = 15;
+
+// ── 在這裡能做的公費篩檢 ──
+const doesScreen = cats.includes('兒童發展篩檢院所');
+const doesHearing = cats.includes('新生兒聽力篩檢院所');
+const screens = doesScreen ? screenings(shared().timeline) : [];
+
+// ── 篩檢後要評估 ──
+const evalType = typeBySlug('evaluation');
+const evals = c.entities.filter((x) => evalType.match(x));
+const evalsHere = evals.filter((x) => x.district === D);
+const evalsElse = evals.filter((x) => x.district !== D).slice(0, 4);
+---
+
+{grid && (
+  <section class="section">
+    <h2>{tname}一週的看診時段</h2>
+    <p>一週 21 個時段裡登載了 <span class="num">{openCount}</span> 個。{eveDays.length === 0 ? '晚上沒有登載看診，' : eveDays.length === 7 ? '每天晚上都有登載看診，' : `晚上有看診的是${eveDays.join('、')}，`}{sunOpen ? '週日有開。' : '週日沒開。'}</p>
+    <div class="table-wrap">
+      <table>
+        <caption>{tname}在健保署登載的固定服務時段。臨時休診以院所公告為準。</caption>
+        <thead><tr><th>星期</th>{SESSIONS.map((s) => <th>{s}</th>)}</tr></thead>
+        <tbody>
+          {grid.map((r) => (
+            <tr><th>{r.day}</th>{r.s.map((on) => <td>{on ? '看診' : '休診'}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+)}
+
+{groupType && D && (
+  <section class="section">
+    <h2>{D}還有哪些{groupWhat}</h2>
+    <p>{peerSummary}</p>
+    {peers.length > 0 && (
+      <div class="table-wrap">
+        <table>
+          <caption>{D}{groupWhat}（不含{tname}），依名稱排序。晚上、週日欄依健保署登載的固定時段。</caption>
+          <thead><tr><th>院所</th><th>晚上有看診</th><th>週日有開</th></tr></thead>
+          <tbody>
+            {peers.slice(0, PEER_MAX).map((x) => (
+              <tr>
+                <td><a href={href(x)}>{x.name}</a></td>
+                <td>{yn(x, opensEvening)}</td>
+                <td>{yn(x, opensSunday)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+    {peers.length > PEER_MAX && hasTypePage(groupType.slug) && (
+      <nav class="pagenav"><a href={typeUrl(code, groupType.slug)}>{S}{groupType.label}全部名單</a></nav>
+    )}
+  </section>
+)}
+
+{(screens.length > 0 || doesHearing) && (
+  <section class="section">
+    <h2>在{tname}可以做的公費篩檢</h2>
+    {screens.length > 0 && (
+      <>
+        <p>{tname}列在國健署兒童發展篩檢院所名單上。兒童健康手冊排了 <span class="num">{screens.length}</span> 次發展篩檢，孩子到了下面這些月齡，帶手冊來就能做：</p>
+        <ul>
+          {screens.map((t, i) => <li>第 {i + 1} 次：{t.age_label}</li>)}
+        </ul>
+        <p class="meta">每次由醫師看粗大動作、精細動作、語言認知、社會發展四個面向。時程依國健署兒童健康手冊。</p>
+      </>
+    )}
+    {doesHearing && <p>{tname}也列在新生兒聽力篩檢院所名單上。</p>}
+    <nav class="pagenav"><a href="/checkups/">篩檢與預防保健完整時程</a></nav>
+  </section>
+)}
+
+{doesScreen && (
+  <section class="section">
+    <h2>篩檢結果要再評估時</h2>
+    {evalsHere.length > 0 ? (
+      <p>{D}就有兒童發展評估機構：{evalsHere.map((x, i) => <>{i > 0 && '、'}<a href={href(x)}>{x.name}</a></>)}。</p>
+    ) : evals.length > 0 ? (
+      <p>{D}沒有兒童發展評估機構，{C}的評估機構有 <span class="num">{evals.length}</span> 家，例如{evalsElse.map((x, i) => <>{i > 0 && '、'}<a href={href(x)}>{x.name}</a>（{x.district}）</>)}。</p>
+    ) : (
+      <p>{C}目前收錄的名錄裡沒有兒童發展評估機構，可以先打下方的通報轉介中心問。</p>
+    )}
+    <p>醫師說要再評估，或你自己覺得孩子哪裡跟不上，也可以先打下方的通報轉介中心，他們會幫你轉到評估或療育。</p>
+    <nav class="pagenav">
+      {hasTypePage('evaluation') && <a href={typeUrl(code, 'evaluation')}>{S}兒童發展評估機構 {evals.length} 家</a>}
+      <a href={`/${code}/steps/`}>{S}早療的五個步驟</a>
+    </nav>
+  </section>
+)}

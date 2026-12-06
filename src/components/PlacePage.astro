@@ -4,6 +4,7 @@
 // 沒有的欄位就不出現，不替機構補它沒登記的服務。社家署欄位原文照列，不改寫、不歸納。
 import Tel from './Tel.astro';
 import ReferralCard from './ReferralCard.astro';
+import PilotExtra from './PilotExtra.astro';
 import Base from '../layouts/Base.astro';
 import Nav from './Nav.astro';
 import SiteFooter from './SiteFooter.astro';
@@ -15,7 +16,7 @@ import {
 } from '../lib/facets.mjs';
 import {
   CAT_TEXT, catList, placeSlugs, placeUrl, noindexReason, serviceWords, schemaType, titleNames, sfaaRecords,
-  isTherapyPlace, isEvalPlace,
+  isTherapyPlace, isEvalPlace, isReindexPilot,
 } from '../lib/placepages.mjs';
 import { place } from '../lib/jsonld.mjs';
 import { counties, county } from '../lib/data.mjs';
@@ -177,6 +178,9 @@ const ld = place(e, { type: schemaType(e), county: C });
         </table>
       </div>
     </section>
+
+    {/* 2026-12 重新收錄試點才有的幾段；其他機構頁輸出不變 */}
+    {isReindexPilot(e) && <PilotExtra code={code} c={c} e={e} tname={tname} />}
 
     {sfaaRecs.length > 0 && (
       <section class="section">
