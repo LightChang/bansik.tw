@@ -12,7 +12,7 @@
     "test": "node --test 'test/*.test.mjs' 'vendor/seo-ops-jsonld/*.test.mjs'"
   },
   "dependencies": {
-    "@astrojs/sitemap": "^3.7.4",
-    "astro": "^7.3.2"
+    "@astrojs/sitemap": "^3.7.7",
+    "astro": "^7.4.14"
   }
 }
