@@ -37,3 +37,6 @@ service-account*.json
 
 # seo-ops 每日 SEO 數據（公開 repo，流量與搜尋數據不入版控）
 data/seo-daily/
+
+# 建置後守門的狀態檔（scripts/check-reindex-pilot.mjs 寫，每日巡檢讀；本機產物）
+data/logs/
