@@ -37,7 +37,7 @@ if (district) {
     {rows.map(({ r, label }) => (
       <div class="entry">
         <span>{r.e.name}<span class="sub">{label}</span></span>
-        <span class="tel num"><Tel tel={r.e.tel} /></span>
+        <span class="tel num"><Tel tel={r.e.tel} code={code} /></span>
       </div>
     ))}
     <p class="meta">{note} <a href={`/${code}/steps/#centers`}>{c.county}各處負責的區</a></p>
@@ -49,7 +49,7 @@ if (district) {
       {rows.map(({ r, label }) => (
         <div class="entry">
           <span>{r.e.name}<span class="sub">{label}</span></span>
-          <span class="tel num"><Tel tel={r.e.tel} /></span>
+          <span class="tel num"><Tel tel={r.e.tel} code={code} /></span>
         </div>
       ))}
       <p class="meta">{note} <a href={`/${code}/steps/#centers`}>{c.county}各處負責的區</a></p>

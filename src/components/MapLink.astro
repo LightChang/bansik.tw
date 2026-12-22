@@ -1,0 +1,6 @@
+---
+// 機構地址旁的地圖連結，點擊送目標事件 contact_click。
+import { mapUrl } from '../lib/tel.mjs';
+const { e } = Astro.props;
+---
+<a href={mapUrl(e)} target="_blank" rel="nofollow noopener" data-goal="contact_click" data-method="map">地圖</a>

@@ -135,7 +135,7 @@ const description = `${c.county}的早期療育從篩檢、通報、評估、療
               ? <>{c.county}只有這一處，全縣市都由它受理。</>
               : <>通報轉介中心先接電話；個案管理中心是通報後跟著孩子的那一處。負責的區照社家署名錄每一處填的服務區域列出。</>}
           </p>
-          <ReferralTable c={c} caption={`${c.county}的通報轉介中心與個案管理中心，各自負責的區與電話。資料產生於 ${c.generated_at.slice(0, 10)}。`} />
+          <ReferralTable code={code} c={c} caption={`${c.county}的通報轉介中心與個案管理中心，各自負責的區與電話。資料產生於 ${c.generated_at.slice(0, 10)}。`} />
         </>
       )}
     </section>
@@ -171,7 +171,7 @@ const description = `${c.county}的早期療育從篩檢、通報、評估、療
                       {slug ? <a href={placeUrl(code, slug)}>{e.name}</a> : e.name}
                     </td>
                     <td>{e.cat === '聯合評估中心' ? '聯合評估中心' : '其他認可的評估醫院'}</td>
-                    <td class="num"><Tel tel={e.tel} /></td>
+                    <td class="num"><Tel tel={e.tel} code={code} /></td>
                     <td>{[q && q.text, obs].filter(Boolean).join('　') || '沒有公告，打電話問'}</td>
                   </tr>
                 );

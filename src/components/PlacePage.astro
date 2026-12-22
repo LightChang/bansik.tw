@@ -3,6 +3,8 @@
 // 衛生局頁解析出的門診與預約方式、健保醫事機構代碼、社家署名錄的服務方式／內容／區域／辦理單位），
 // 沒有的欄位就不出現，不替機構補它沒登記的服務。社家署欄位原文照列，不改寫、不歸納。
 import Tel from './Tel.astro';
+import MapLink from './MapLink.astro';
+import { mapUrl } from '../lib/tel.mjs';
 import ReferralCard from './ReferralCard.astro';
 import PilotExtra from './PilotExtra.astro';
 import Base from '../layouts/Base.astro';
@@ -16,7 +18,7 @@ import {
 } from '../lib/facets.mjs';
 import {
   CAT_TEXT, catList, placeSlugs, placeUrl, noindexScope, serviceWords, schemaType, titleNames, sfaaRecords,
-  isTherapyPlace, isEvalPlace, isReindexPilot,
+  isTherapyPlace, isEvalPlace, isReindexPilot, inReindexStudy,
 } from '../lib/placepages.mjs';
 import { place } from '../lib/jsonld.mjs';
 import { counties, county } from '../lib/data.mjs';
@@ -140,8 +142,8 @@ const ld = place(e, { type: schemaType(e), county: C });
     <p class="lead">{lead}</p>
     <ul>
       {firstHours && <li>門診：{firstHours}<span class="meta">（{hoursNote}；臨時休診以院所公告為準）</span></li>}
-      <li>地址：{e.address}</li>
-      <li>電話：<span class="num"><Tel tel={e.tel} /></span></li>
+      <li>地址：{e.address}{!inReindexStudy(e) && <> <MapLink e={e} /></>}</li>
+      <li>電話：<span class="num"><Tel tel={e.tel} code={code} /></span></li>
     </ul>
 
     <section class="section">
@@ -155,9 +157,9 @@ const ld = place(e, { type: schemaType(e), county: C });
             <tr><th>所在地</th><td>{where}</td></tr>
             <tr>
               <th>地址</th>
-              <td>{e.address} <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${e.name} ${e.address}`)}`} target="_blank" rel="nofollow noopener" data-goal="contact_click" data-method="map">在 Google 地圖開啟</a>{e.geo_level === 'district' && <span class="meta">（地圖座標只到行政區）</span>}</td>
+              <td>{e.address} <a href={mapUrl(e)} target="_blank" rel="nofollow noopener" data-goal="contact_click" data-method="map">在 Google 地圖開啟</a>{e.geo_level === 'district' && <span class="meta">（地圖座標只到行政區）</span>}</td>
             </tr>
-            <tr><th>電話</th><td class="num"><Tel tel={e.tel} /></td></tr>
+            <tr><th>電話</th><td class="num"><Tel tel={e.tel} code={code} /></td></tr>
             {hours && <tr><th>健保登載門診時段</th><td>{hours}</td></tr>}
             {obs && <tr><th>門診與預約</th><td>{obs}</td></tr>}
             {e.url && <tr><th>網址</th><td><a href={e.url} target="_blank" rel="noopener">{e.url}</a></td></tr>}
@@ -229,7 +231,7 @@ const ld = place(e, { type: schemaType(e), county: C });
         <h2>到{tname}做評估之前與之後</h2>
         <ul>
           {quota && <li>醫院最近一次公告：{quota.text}（以院方公告為準）。</li>}
-          <li>評估大多要預約，先打電話問掛號方式：<span class="num"><Tel tel={e.tel} /></span>。</li>
+          <li>評估大多要預約，先打電話問掛號方式：<span class="num"><Tel tel={e.tel} code={code} /></span>。</li>
           {proofDoc && /報告書/.test(proofDoc) && (
             <li>評估後拿到的綜合報告書，可以當作申請{S}早療補助的證明文件，{C}規定的證明文件是：{proofDoc.replace(/[。；]+$/, '')}。</li>
           )}

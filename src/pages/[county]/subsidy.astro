@@ -4,6 +4,8 @@ import Nav from '../../components/Nav.astro';
 import SiteFooter from '../../components/SiteFooter.astro';
 import Caveat from '../../components/Caveat.astro';
 import ReferralTable from '../../components/ReferralTable.astro';
+import ReferralCard from '../../components/ReferralCard.astro';
+import LinkedText from '../../components/LinkedText.astro';
 import { countyPaths, county, counties } from '../../lib/data.mjs';
 import { shortCounty, typePages, typeUrl } from '../../lib/facets.mjs';
 
@@ -129,6 +131,8 @@ const compare = counties().map(({ code: k, name }) => {
           <p class="meta">依「{s.rule_name}」。</p>
         </section>
 
+        <ReferralCard c={c} code={code} title="不確定補不補得到，先打這支" />
+
         {rows.length > 0 && (
           <section class="section">
             <h2>{c.county}早療補助的項目與申請期限</h2>
@@ -177,9 +181,9 @@ const compare = counties().map(({ code: k, name }) => {
               <table>
                 <caption>{c.county}早期療育費用補助的申請方式與受理窗口。</caption>
                 <tbody>
-                  {ap.how_to_apply && <tr><th>申請方式</th><td>{ap.how_to_apply}</td></tr>}
-                  {ap.office && <tr><th>受理單位</th><td>{ap.office}</td></tr>}
-                  {ap.contact && <tr><th>承辦電話</th><td>{ap.contact}</td></tr>}
+                  {ap.how_to_apply && <tr><th>申請方式</th><td><LinkedText text={ap.how_to_apply} /></td></tr>}
+                  {ap.office && <tr><th>受理單位</th><td><LinkedText text={ap.office} /></td></tr>}
+                  {ap.contact && <tr><th>承辦電話</th><td><LinkedText text={ap.contact} /></td></tr>}
                   {ok && s.apply_window && <tr><th>申請期限</th><td>{s.apply_window}</td></tr>}
                 </tbody>
               </table>
@@ -223,7 +227,7 @@ const compare = counties().map(({ code: k, name }) => {
           申請方式、要準備的文件、自己的情況補不補得到，打通報轉介中心或個案管理中心問。
           {c.county}共 {referrals.length} 處，先看自己住的區歸哪一處。
         </p>
-        <ReferralTable c={c} caption={`${c.county}的通報轉介中心與個案管理中心：負責的區與電話。負責的區依社家署名錄的服務區域，資料產生於 ${c.generated_at.slice(0, 10)}。`} />
+        <ReferralTable code={code} c={c} caption={`${c.county}的通報轉介中心與個案管理中心：負責的區與電話。負責的區依社家署名錄的服務區域，資料產生於 ${c.generated_at.slice(0, 10)}。`} />
       </section>
     )}
 

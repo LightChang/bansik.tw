@@ -58,7 +58,7 @@ const rows = counties().map(({ code, name }) => {
       {rows.map((r) => (
         <tr>
           <td><a href={`/${r.code}/`}>{r.name}</a></td>
-          <td>{r.call ? <>{r.call.name} <span class="num"><Tel tel={r.call.tel} /></span></> : r.split ? <a href={`/${r.code}/steps/#centers`}>{r.split} 處，依住的區分工</a> : '名錄未列'}</td>
+          <td>{r.call ? <>{r.call.name} <span class="num"><Tel tel={r.call.tel} code={r.code} /></span></> : r.split ? <a href={`/${r.code}/steps/#centers`}>{r.split} 處，依住的區分工</a> : '名錄未列'}</td>
           {r.cells.map((x) => <td><a href={x.href}>{x.text}</a></td>)}
         </tr>
       ))}

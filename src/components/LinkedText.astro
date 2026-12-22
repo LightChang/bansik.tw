@@ -1,0 +1,8 @@
+---
+// 官方文字裡的電話與網址做成可點的連結，字一個都不改。
+import { linkParts } from '../lib/tel.mjs';
+const { text } = Astro.props;
+---
+{linkParts(text).map((p) => (p.method
+  ? <a href={p.href} data-goal="contact_click" data-method={p.method}>{p.text}</a>
+  : p.href ? <a href={p.href} target="_blank" rel="noopener">{p.text}</a> : p.text))}

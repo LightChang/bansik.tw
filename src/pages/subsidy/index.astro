@@ -5,6 +5,7 @@
 import Base from '../../layouts/Base.astro';
 import Nav from '../../components/Nav.astro';
 import Caveat from '../../components/Caveat.astro';
+import Tel from '../../components/Tel.astro';
 import { counties, county } from '../../lib/data.mjs';
 import { firstCall } from '../../lib/referral.mjs';
 
@@ -84,7 +85,7 @@ const description = `${lead}表列各縣市交通費、申請期限與能否線�
           <thead>
             <tr>
               <th>縣市</th><th class="num">一般戶上限</th><th class="num">低收入戶上限</th>
-              <th>交通費</th><th>申請期限</th><th>線上申請</th>
+              <th>交通費</th><th>申請期限</th><th>線上申請</th><th>問補助打哪支</th>
             </tr>
           </thead>
           <tbody>
@@ -96,6 +97,7 @@ const description = `${lead}表列各縣市交通費、申請期限與能否線�
                 <td>{r.transport ?? (r.ok ? '條文未寫' : '未公開')}</td>
                 <td>{r.window ?? (r.ok ? '條文未寫' : '未公開')}</td>
                 <td>{r.online ? '可以' : (r.ok ? '條文未提' : '未公開')}</td>
+                <td>{r.call ? <>{r.call.cat} <span class="num"><Tel tel={r.call.tel} code={r.code} /></span></> : <a href={`/${r.code}/steps/#centers`}>依住的區分工，看電話</a>}</td>
               </tr>
             ))}
           </tbody>
@@ -141,7 +143,7 @@ const description = `${lead}表列各縣市交通費、申請期限與能否線�
         {pending.map((r) => (
           <li>
             <a href={`/${r.code}/subsidy/`}>{r.name}</a>：{r.s ? r.s.note : '規則尚未整理'}
-            {r.call && <>要問金額，打{r.call.name} <span class="num">{r.call.tel}</span>。</>}
+            {r.call && <>要問金額，打{r.call.name} <span class="num"><Tel tel={r.call.tel} code={r.code} /></span>。</>}
           </li>
         ))}
         {noApply.length > 0 && (

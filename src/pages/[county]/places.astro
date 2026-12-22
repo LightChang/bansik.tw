@@ -1,5 +1,6 @@
 ---
 import Tel from '../../components/Tel.astro';
+import MapLink from '../../components/MapLink.astro';
 import Base from '../../layouts/Base.astro';
 import Nav from '../../components/Nav.astro';
 import SiteFooter from '../../components/SiteFooter.astro';
@@ -115,11 +116,11 @@ const cats = [...new Set(c.entities.map((e) => e.plain_cat))].sort((a, b) => a.l
                 </td>
                 <td>{r.cat}</td>
                 <td>
-                  {r.address}
+                  {r.address}{r.address && <> <MapLink e={r} /></>}
                   {r.approx && <span class="meta">（座標只到行政區）</span>}
                   {r.obs && <div class="meta">{r.obs}</div>}
                 </td>
-                <td class="num"><Tel tel={r.tel} /></td>
+                <td class="num"><Tel tel={r.tel} code={code} /></td>
               </tr>
             ))}
             <tr id="fempty" hidden><td colspan="4">這個組合沒有機構，換一個行政區或類型試試。</td></tr>

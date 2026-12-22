@@ -15,6 +15,9 @@ import reindexPilot from '../../data/reindex-pilot-2026-12.json' with { type: 'j
  */
 const PILOT_KEYS = new Set(reindexPilot.pilot.map((p) => p.entity_key));
 export const isReindexPilot = (e) => PILOT_KEYS.has(e.entity_key);
+// 試點頁＋對照頁：觀察到 2027-01-06，版面先不加新東西
+const STUDY_KEYS = new Set([...reindexPilot.pilot, ...reindexPilot.control].map((p) => p.entity_key));
+export const inReindexStudy = (e) => STUDY_KEYS.has(e.entity_key);
 
 /** 名錄類別的白話說明。只描述「這張名單是什麼」，不評價機構本身。 */
 export const CAT_TEXT = {

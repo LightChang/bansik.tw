@@ -132,7 +132,7 @@ const desc = `${c.county}的兒童發展篩檢時程與早期療育資源：${c.
                 {e.tier && <span class={`pill ${e.tier === '重點' ? 'key' : ''}`}>{e.tier}</span>}
                 {e.name}
               </span>
-              <span class="tel num"><Tel tel={e.tel} /></span>
+              <span class="tel num"><Tel tel={e.tel} code={code} /></span>
             </div>
             {quotaOf(e.entity_key) && (
               <p class="meta">{quotaOf(e.entity_key).text}（醫院公告，以院方為準）</p>

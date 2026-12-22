@@ -8,8 +8,8 @@ import { catList } from '../lib/placepages.mjs';
 // 一處常常同時是通報轉介與個案管理中心（臺中 8 處都是），兩個都寫出來
 const roles = (e) => catList(e).filter((k) => /通報轉介中心|個案管理中心/.test(k)).join('、') || e.cat;
 
-interface Props { c: any; caption: string; id?: string }
-const { c, caption, id } = Astro.props;
+interface Props { c: any; caption: string; id?: string; code?: string }
+const { c, caption, id, code } = Astro.props;
 const rows = referralsOf(c);
 ---
 {rows.length > 0 && (
@@ -23,7 +23,7 @@ const rows = referralsOf(c);
             <td>{r.e.name}</td>
             <td>{r.wide ? `全${c.county}` : areaText(r)}</td>
             <td>{roles(r.e)}</td>
-            <td class="num"><Tel tel={r.e.tel} /></td>
+            <td class="num"><Tel tel={r.e.tel} code={code} /></td>
           </tr>
         ))}
       </tbody>
