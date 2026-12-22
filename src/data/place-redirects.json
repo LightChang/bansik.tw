@@ -31,6 +31,16 @@
       "entity_key": "x:新北市:輔大醫務室",
       "evidence": "地址電話相同（新北市新莊區中正路510號／02-2905-2526分機29）",
       "since": "2026-11-02"
+    },
+    {
+      "county": "new_taipei",
+      "from": "板新醫院",
+      "to": "板橋聯新國際診所",
+      "from_name": "板新醫院",
+      "to_name": "板橋聯新國際診所",
+      "entity_key": "353101B269",
+      "evidence": "entity_key 相同",
+      "since": "2026-12-22"
     }
   ]
 }
