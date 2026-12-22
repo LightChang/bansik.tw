@@ -81,6 +81,17 @@ def fetch_api_paged(api, dest, timeout=120):
     return os.path.getsize(dest)
 
 
+def resolve(data, today=None):
+    """POST 欄位的值可以寫 {"age_months": N}：換成「今天 N 個月大」的生日（YYYY/MM/DD，臺北日期）。
+
+    社家署檢核表依生日決定給哪個年齡層。寫死生日的話孩子會長大，問到的層會愈來愈少
+    （2026-12-07 起「4 個月」那層就沒有人問了）。
+    """
+    today = today or (now() + timedelta(hours=8)).date()
+    return {k: (today - timedelta(days=round(v['age_months'] * 30.4375))).strftime('%Y/%m/%d')
+            if isinstance(v, dict) else v for k, v in data.items()}
+
+
 def targets(src, with_big):
     """回傳 (要抓的 job 清單, 是否有大檔被跳過)。
 
@@ -94,7 +105,7 @@ def targets(src, with_big):
             continue
         out.append(('get', f['url'], None, f['out'], bool(f.get('big'))))
     for p in src.get('posts', []):
-        out.append(('post', src['url'], p['data'], p['out'], False))
+        out.append(('post', src['url'], resolve(p['data']), p['out'], False))
     if src['method'] == 'api_paged':
         out.append(('api', src['api'], None, src['out'], False))
     return out, skipped_big

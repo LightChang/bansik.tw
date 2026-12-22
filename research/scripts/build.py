@@ -761,6 +761,12 @@ def age_to_months(txt):
     return None
 
 
+def screen_files():
+    """社家署檢核表的頁面。2026-12-22 起檔名是 screen/m<月齡>.html；投遞不刪舊檔，
+    新檔名出現後就不要再讀用生日當檔名的舊檔，免得同一層讀到兩份。"""
+    return sorted(glob.glob(W('screen', 'm*.html'))) or sorted(glob.glob(W('screen', '*.html')))
+
+
 def build_timeline():
     """年齡時間軸：幾個月大該做什麼。
 
@@ -805,7 +811,7 @@ def build_timeline():
                     'https://www.hpa.gov.tw/Pages/List.aspx?nodeid=4821')
 
     # 社家署線上檢核表：家長可以自己先做的那一份
-    for f in sorted(glob.glob(W('screen', '*.html'))):
+    for f in screen_files():
         s = raw(f)
         b = re.search(r'((\d+(?:個月|歲\d*個?月?半?))\(([^)]{3,40})\))', s)
         if not b:
@@ -843,7 +849,7 @@ def build_timeline():
 def build_materials():
     out = {}
     bands = {}
-    for f in sorted(glob.glob(W('screen', '*.html'))):
+    for f in screen_files():
         s = raw(f)
         b = re.search(r'(\d+(?:個月|歲\d*個?月?半?)\([^)]{3,40}\))', s)
         items = [strip_tags(m) for m in re.findall(r'<label[^>]*>(.*?)</label>', s, re.S)]

@@ -213,19 +213,19 @@
       "method": "post",
       "url": "https://system.sfaa.gov.tw/cecm/screenView/form",
       "posts": [
-        {"data": {"birthDt": "2026/06/20"}, "out": "screen/2026_06_20.html"},
-        {"data": {"birthDt": "2026/03/01"}, "out": "screen/2026_03_01.html"},
-        {"data": {"birthDt": "2025/12/01"}, "out": "screen/2025_12_01.html"},
-        {"data": {"birthDt": "2025/09/01"}, "out": "screen/2025_09_01.html"},
-        {"data": {"birthDt": "2025/06/01"}, "out": "screen/2025_06_01.html"},
-        {"data": {"birthDt": "2025/03/01"}, "out": "screen/2025_03_01.html"},
-        {"data": {"birthDt": "2024/09/01"}, "out": "screen/2024_09_01.html"},
-        {"data": {"birthDt": "2024/01/15"}, "out": "screen/2024_01_15.html"},
-        {"data": {"birthDt": "2023/09/10"}, "out": "screen/2023_09_10.html"},
-        {"data": {"birthDt": "2023/03/10"}, "out": "screen/2023_03_10.html"},
-        {"data": {"birthDt": "2022/09/10"}, "out": "screen/2022_09_10.html"},
-        {"data": {"birthDt": "2021/01/05"}, "out": "screen/2021_01_05.html"},
-        {"data": {"birthDt": "2020/09/10"}, "out": "screen/2020_09_10.html"}
+        {"data": {"birthDt": {"age_months": 4.5}}, "out": "screen/m04.html"},
+        {"data": {"birthDt": {"age_months": 7}}, "out": "screen/m06.html"},
+        {"data": {"birthDt": {"age_months": 10}}, "out": "screen/m09.html"},
+        {"data": {"birthDt": {"age_months": 13}}, "out": "screen/m12.html"},
+        {"data": {"birthDt": {"age_months": 16}}, "out": "screen/m15.html"},
+        {"data": {"birthDt": {"age_months": 20}}, "out": "screen/m18.html"},
+        {"data": {"birthDt": {"age_months": 26}}, "out": "screen/m24.html"},
+        {"data": {"birthDt": {"age_months": 32}}, "out": "screen/m30.html"},
+        {"data": {"birthDt": {"age_months": 38}}, "out": "screen/m36.html"},
+        {"data": {"birthDt": {"age_months": 44}}, "out": "screen/m42.html"},
+        {"data": {"birthDt": {"age_months": 53}}, "out": "screen/m48.html"},
+        {"data": {"birthDt": {"age_months": 65}}, "out": "screen/m60.html"},
+        {"data": {"birthDt": {"age_months": 77}}, "out": "screen/m72.html"}
       ]
     },
     {
