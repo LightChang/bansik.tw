@@ -110,7 +110,7 @@ for s in json.load(open("research/scripts/sources.json"))["sources"]:
   && "$PY" scripts/districts.py "$WORK" "$BUILD" \
   && "$PY" scripts/build.py "$WORK" "$BUILD" \
   && "$PY" scripts/renames.py "$BUILD" entity_prev.csv \
-  && "$PY" ../scripts/make_site_data.py "$BUILD" ) || { revert; fail "解析失敗（看 $LOG）"; }
+  && "$PY" ../scripts/make_site_data.py "$BUILD" | tee "$BUILD/site-data.txt" ) || { revert; fail "解析失敗（看 $LOG）"; }
 
 # 機構改名轉址表：比對 HEAD 與這輪解析結果的機構頁網址（規則見 src/lib/placeredirects.mjs）
 REDIR_OUT=$(node scripts/place-redirects.mjs update 2>&1) || REDIR_OUT="🟡 轉址表更新失敗：$(printf '%s' "$REDIR_OUT" | tail -1)"
@@ -208,4 +208,7 @@ $(printf '%s\n' "$REDIR_ADDED" | sed 's/^\[轉址\] HEAD→工作樹 //' | head 
 $(printf '%s\n' "$REDIR_GONE" | sed 's/^\[不轉址\] HEAD→工作樹 //; s/ 這一版沒有了.*//' | head -5)"
 [ -n "$REDIR_FAIL" ] && MSG="$MSG
 $REDIR_FAIL"
+CARRIED=$(grep '^🟡' "$BUILD/site-data.txt" || true)
+[ -n "$CARRIED" ] && MSG="$MSG
+$CARRIED"
 notify "$MSG"

@@ -18,7 +18,8 @@ import { matchRenames, mergeRedirects } from '../src/lib/placeredirects.mjs';
 
 const ROOT = resolve(new URL('..', import.meta.url).pathname);
 const TABLE = join(ROOT, 'src/data/place-redirects.json');
-const PATHS = ['src/data/counties', 'src/lib/placepages.mjs', 'src/lib/facets.mjs'];
+// data/ 是 placepages.mjs import 的試點名單（2026-12-16 起）；較早的版本沒有，解開時略過不存在的路徑
+const PATHS = ['src/data/counties', 'src/lib/placepages.mjs', 'src/lib/facets.mjs', 'data'];
 // 單一機構頁從這個 commit 開始才有，更早的版本沒有機構頁網址可轉
 const FIRST = 'bf20748';
 
@@ -48,7 +49,8 @@ async function indexOf(dir) {
 async function indexAt(rev) {
   const dir = mkdtempSync(join(tmpdir(), 'bansik-redirects-'));
   try {
-    const tar = execFileSync('git', ['-C', ROOT, 'archive', rev, ...PATHS], { maxBuffer: 1 << 28 });
+    const paths = PATHS.filter((p) => git('ls-tree', '--name-only', rev, '--', p));
+    const tar = execFileSync('git', ['-C', ROOT, 'archive', rev, ...paths], { maxBuffer: 1 << 28 });
     execFileSync('tar', ['-x', '-C', dir], { input: tar });
     return await indexOf(dir);
   } finally {

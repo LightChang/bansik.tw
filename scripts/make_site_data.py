@@ -113,6 +113,41 @@ def materials():
     return json.load(open(path, encoding='utf-8')) if os.path.exists(path) else {}
 
 
+BANDS = '社家署線上兒童發展檢核表'
+
+
+def carry_bands(timeline, mats):
+    """這輪沒抓到的社家署檢核表年齡層，沿用上一版（src/data/shared.json），並印出來。
+
+    抓取端用寫死的生日去問，孩子會長大：2026-12-07 起「2026/06/20 出生」落到 6 個月那層，
+    4 個月那層就沒有人問了，13 層剩 12 層，測試擋下、整站資料停更三週。題目本身沒有變。
+    根治要把 research/scripts/sources.json 的生日改成相對日期（要通知 tw8 重裝）。
+    """
+    # 同一個原因會讓兩個生日落在同一層：重複的只留一筆
+    seen, uniq = set(), []
+    for t in timeline:
+        if t['kind'] == '線上發展檢核表':
+            if t['age_label'] in seen:
+                continue
+            seen.add(t['age_label'])
+        uniq.append(t)
+    timeline = uniq
+    try:
+        prev = json.load(open(os.path.join(OUT, 'shared.json'), encoding='utf-8'))
+    except (OSError, ValueError):
+        return timeline, mats
+    old, now = prev.get('materials', {}).get(BANDS, {}), mats.setdefault(BANDS, {})
+    lost = [k for k in old if k not in now]
+    if not lost:
+        return timeline, mats
+    now.update({k: old[k] for k in lost})
+    timeline = timeline + [t for t in prev.get('timeline', [])
+                           if t['kind'] == '線上發展檢核表' and t['age_label'] in lost and t['age_label'] not in seen]
+    timeline.sort(key=lambda t: (float(t['month_min']) if t['month_min'] not in ('', None) else 999, t['kind']))
+    print(f'🟡 社家署檢核表這輪少了 {len(lost)} 個年齡層，沿用上一版：{"、".join(lost)}')
+    return timeline, mats
+
+
 counties = json.load(open(os.path.join(OUT, 'counties.json'), encoding='utf-8'))['counties']
 generated_at = datetime.now(timezone.utc).isoformat(timespec='seconds')
 
@@ -125,10 +160,11 @@ sfaa = sfaa_details()
 town_list = towns()
 
 # ── 共用檔：跨縣市完全相同的部分 ──────────────────────────
+timeline_rows, material_rows = carry_bands(rows('timeline.csv'), materials())
 shared = {
     'generated_at': generated_at,
-    'timeline': rows('timeline.csv'),
-    'materials': materials(),
+    'timeline': timeline_rows,
+    'materials': material_rows,
     'stats': [s for s in all_stats if s['metric'] != COUNTY_METRIC],
 }
 shared_size = dump(shared, 'shared.json')
