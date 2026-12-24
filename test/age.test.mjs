@@ -179,3 +179,11 @@ test('社家署檢核表示意圖：200 張都有 WebP、寬高與檔案相符�
     assert.ok(bytes <= 400 * 1024, `${b.slug} 示意圖共 ${bytes} bytes`);
   }
 });
+
+test('出生日期換算足月月齡：還沒到那一天不進位、未來日期算 0', async () => {
+  const { monthsOld } = await import('../src/lib/view.mjs');
+  assert.equal(monthsOld('2024-12-24', '2026-12-24'), 24);
+  assert.equal(monthsOld('2024-12-25', '2026-12-24'), 23);
+  assert.equal(monthsOld('2026-06-30', '2026-12-24'), 5);
+  assert.equal(monthsOld('2027-01-01', '2026-12-24'), 0);
+});

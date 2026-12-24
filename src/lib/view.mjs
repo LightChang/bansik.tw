@@ -112,6 +112,13 @@ export const opensSunday = (code) => [6, 13, 20].some((i) => code[i] === 'N');
 /** 預設月齡：沒有網址參數、也沒有記住的月齡時用這個 */
 export const DEFAULT_AGE = 27;
 
+/** 出生日期 → 足月月齡（未滿一個月不進位；未來的日期算 0）。兩個參數都是 YYYY-MM-DD，不經過時區換算 */
+export function monthsOld(birth, today) {
+  const [y, m, d] = String(birth).split('-').map(Number);
+  const [ty, tm, td] = String(today).split('-').map(Number);
+  return Math.max(0, (ty - y) * 12 + (tm - m) - (td < d ? 1 : 0));
+}
+
 /** 月齡軸：六次發展篩檢，標出已過、現在、還沒到 */
 export function trackHtml(timeline, age) {
   return screenings(timeline).map((t, i) => {

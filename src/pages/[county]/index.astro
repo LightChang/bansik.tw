@@ -10,6 +10,7 @@ import { latestQuota } from '../../lib/referral.mjs';
 import { countyPaths, countyBundle, SUBPAGES, subpageUrl } from '../../lib/data.mjs';
 import { typePages, typeUrl, shortCounty } from '../../lib/facets.mjs';
 import { scriptJson } from '../../lib/scriptjson.mjs';
+import { catList } from '../../lib/placepages.mjs';
 import { NATIONAL } from '../../lib/national.mjs';
 import { screenings, trackHtml, nowHtml, DEFAULT_AGE } from '../../lib/view.mjs';
 
@@ -31,8 +32,10 @@ const centers = c.entities
 const quotaOf = (key) => latestQuota(c.observations, key);
 
 // 0–5 個月大那一段要用的家數（發展篩檢要滿 6 個月才開始，但這段不是沒事做）
-const ear = c.entities.filter((e) => e.cat === '新生兒聽力篩檢院所').length;
-const earConfirm = c.entities.filter((e) => e.cat === '新生兒聽力確診醫院').length;
+// 一家可能同時列在好幾類，要看全部類別（catList），只看主要類別會少算
+const listed = (cat) => c.entities.filter((e) => catList(e).includes(cat)).length;
+const ear = listed('新生兒聽力篩檢院所');
+const earConfirm = listed('新生兒聽力確診醫院');
 
 // 滿 7 歲那一格要講的事，數字從全國統計現算
 const dd = s.stats.filter((r) => r.metric === '特教學生數' && r.dim1_value === '發展遲緩');
@@ -74,7 +77,7 @@ const desc = `${c.county}的兒童發展篩檢時程與早期療育資源：${c.
 
     <div class="agebar">
       <div class="field">
-        <label for="birth">出生年月</label>
+        <label for="birth">出生日期</label>
         <input type="date" id="birth" />
       </div>
       <div class="field">
@@ -180,7 +183,7 @@ const desc = `${c.county}的兒童發展篩檢時程與早期療育資源：${c.
   <script type="application/json" id="bansik-data" set:html={scriptJson(payload)} />
 
   <script>
-    import { ageText, trackHtml, nowHtml, DEFAULT_AGE } from '../../lib/view.mjs';
+    import { ageText, trackHtml, nowHtml, monthsOld, DEFAULT_AGE } from '../../lib/view.mjs';
 
     const DATA = JSON.parse(document.getElementById('bansik-data').textContent);
     const el = (id) => document.getElementById(id);
@@ -204,9 +207,9 @@ const desc = `${c.county}的兒童發展篩檢時程與早期療育資源：${c.
     el('age').addEventListener('input', (e) => setAge(+e.target.value));
     el('birth').addEventListener('change', (e) => {
       if (!e.target.value) return;
-      const b = new Date(e.target.value);
       const n = new Date();
-      setAge((n.getFullYear() - b.getFullYear()) * 12 + (n.getMonth() - b.getMonth()));
+      const today = [n.getFullYear(), n.getMonth() + 1, n.getDate()].map((x) => String(x).padStart(2, '0')).join('-');
+      setAge(monthsOld(e.target.value, today));
       trackAge('birthdate');
     });
 
