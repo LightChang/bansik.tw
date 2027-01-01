@@ -49,7 +49,9 @@ mkdir -p "$STATE_DIR"
 exec >> "$LOG" 2>&1
 log() { printf '%s  %s\n' "$(date '+%Y-%m-%d %H:%M:%S%z')" "$*"; }
 notify() { node "$SEO_OPS/bin/slack-send.mjs" --site bansik.tw --text "$1" >/dev/null 2>&1 || log "Slack 發送失敗"; }
-revert() { git checkout -q -- src/data src/lastmod.json research 2>/dev/null; git clean -fdq -- src/data research/archive 2>/dev/null; }
+revert() { git checkout -q -- src/data src/lastmod.json src/data-run.json research 2>/dev/null; git clean -fdq -- src/data research/archive 2>/dev/null; }
+# 這週跑完的時間，給總管看板讀（src/pages/health.json.js 輸出成 https://bansik.tw/health.json）
+stamp_run() { printf '{"last_ok":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > src/data-run.json; }
 fail() { log "失敗：$1"; notify "🔴 bansik.tw 資料更新 $(TZ=Asia/Taipei date +%-m/%-d)：$1（沒有上線，舊資料照常）"; exit 1; }
 
 exec 200>"$LOCK_FILE"
@@ -64,7 +66,7 @@ fi
 
 # ── 2. 工作樹 ─────────────────────────────────
 cd "$ROOT" || fail "找不到 $ROOT"
-[ -z "$(git status --porcelain -- src/data src/lastmod.json research)" ] || fail "工作樹 src/data 或 research 有未提交的修改"
+[ -z "$(git status --porcelain -- src/data src/lastmod.json src/data-run.json research)" ] || fail "工作樹 src/data 或 research 有未提交的修改"
 git pull -q --rebase || fail "git pull 失敗"
 
 count() { python3 -c "import json,glob;print(sum(len(json.load(open(f)).get('entities',[])) for f in glob.glob('src/data/counties/*.json')))"; }
@@ -158,6 +160,9 @@ PY
 ) || { revert; fail "比對資料變更失敗"; }
 if [ "$REAL" -eq 0 ]; then
   revert
+  # 沒有新資料也要讓看板知道這週有跑完：只推時間紀錄，頁面內容不變、lastmod 不動
+  stamp_run && git add src/data-run.json && git commit -qm "資料：每週更新跑完，沒有變化" || fail "寫入更新紀錄失敗"
+  git push -q || { git reset -q HEAD~1; revert; fail "git push 失敗（更新紀錄）"; }
   touch "$STATE_DIR/last-import"
   log "資料沒有實質變化（機構 $AFTER）"
   exit 0
@@ -182,7 +187,8 @@ code=$?
 [ $code -eq 0 ] || { revert; fail "pnpm build 沒過"; }
 
 # ── 5. 提交 ───────────────────────────────────
-git add src/data src/lastmod.json research/state.json research/archive research/entity_prev.csv
+stamp_run || { revert; fail "寫入更新紀錄失敗"; }
+git add src/data src/lastmod.json src/data-run.json research/state.json research/archive research/entity_prev.csv
 git commit -qm "資料：每週更新（機構 $BEFORE → $AFTER）
 
 台灣主機 tw8 抓取、境外主機解析。$STAT" || fail "git commit 失敗"
